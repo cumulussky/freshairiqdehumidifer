@@ -6,6 +6,7 @@ from typing import Any
 
 from homeassistant.core import HomeAssistant
 
+from .dehumidifier_guard import night_sample_blocked  # fork: dehumidifier learning guard
 from .energy import exchanged_air_fraction, ventilation_cost
 from .forecast import (
     effective_night_rate_ml_h,
@@ -93,7 +94,8 @@ class NightStageMixin:
                     last_dt = datetime.fromisoformat(last_raw); hours = (now - last_dt).total_seconds() / 3600.0
                     if hours >= .25:
                         # F16: with learning off the window keeps moving, but nothing is learned from it
-                        if hours <= 1.5 and bool(options.get("learning_enabled", True)):
+                        # fork: an interval with a running (or settling) dehumidifier is skipped like one with learning off
+                        if hours <= 1.5 and bool(options.get("learning_enabled", True)) and not night_sample_blocked(valid, last_dt):
                             observed_rate = (total_water - float(last_water)) / hours
                             # Store a household-normalised rate so a night with
                             # one resident home does not permanently teach the

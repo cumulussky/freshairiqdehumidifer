@@ -237,7 +237,7 @@ class SessionEventsMixin:
             "end_measurement_frame_quality": validation_end_quality,
             "end_measurement_frame_skew_s": validation_end_skew_s,
             "end_measurement_frame_max_age_s": validation_end_max_age_s,
-            "moisture_source_contaminated": source_contaminated,
+            "moisture_source_contaminated": source_contaminated, **({"dehumidifier_contaminated": True} if mem.get("session_dehumidifier_contaminated") else {}),  # fork
             "reference_moisture_reversal": reference_moisture_reversal,
             "recommendation_followed": bool(mem.get("session_recommendation_followed")),
             "recommended_duration_min": mem.get("session_recommended_duration_min"),
@@ -257,7 +257,7 @@ class SessionEventsMixin:
             "prediction_measurement_duration_min": round(validation_elapsed, 3),
             "prediction_comparable": bool(prediction_comparable),
             "learning_effectiveness": learning_effectiveness_sample,
-            "shadow_forecast": shadow_forecast_record(mem.get("session_prediction_start_context"), horizon_min=validation_elapsed, production_predicted_ml=mem.get("session_predicted_removed_ml"), measured_removed_ml=validation_removed, comparable=bool(prediction_comparable), time_aligned=bool(prediction_time_aligned), contaminated=bool(source_contaminated), reference_reversal=bool(reference_moisture_reversal), cross_ratio=cross_ratio, quarantined=bool(mem.get("session_learning_quarantined"))),  # passive shadow formula: same frozen start, same measured duration
+            "shadow_forecast": shadow_forecast_record(mem.get("session_prediction_start_context"), horizon_min=validation_elapsed, production_predicted_ml=mem.get("session_predicted_removed_ml"), measured_removed_ml=validation_removed, comparable=bool(prediction_comparable), time_aligned=bool(prediction_time_aligned), contaminated=bool(source_contaminated or mem.get("session_dehumidifier_contaminated")), reference_reversal=bool(reference_moisture_reversal), cross_ratio=cross_ratio, quarantined=bool(mem.get("session_learning_quarantined"))),  # passive shadow formula: same frozen start, same measured duration
             "learning_observation": mem.pop("session_learning_observation", None), "iq2": mem.pop("session_iq2", None),  # iq2: additive score/learning report
             "forecast_timeline": list(mem.get("session_forecast_timeline") or []) + [{
                 "kind": "end",

@@ -254,7 +254,8 @@ def _air_and_moisture_interventions(
     # A dehumidifier is especially valuable when opening windows is currently
     # unfavourable (pollen veto / no drying gradient).
     dehumidifier = str(config.get("dehumidifier") or "") or None
-    if dehumidifier and humidity >= _f(options.get("start_rh"), 62.0):
+    # fork: not offered again while it is already on (like the exhaust fan)
+    if dehumidifier and humidity >= _f(options.get("start_rh"), 62.0) and not is_active([dehumidifier]):
         priority = 94 if pollen_blocked or action in {"Do not ventilate", "Wait"} else 78
         add(
             "dehumidify",

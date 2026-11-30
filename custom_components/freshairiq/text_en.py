@@ -404,12 +404,14 @@ EXACT: dict[str, str] = {
     'Learning 3.0 hat ein alternatives Prognosemodell erst nach wiederholtem Realvergleich übernommen. Die Anpassung läuft nun in einem automatischen Rollback-Schutzfenster.': 'Learning 3.0 only adopted an alternative forecast model after repeated real comparisons. The adjustment is now running in an automatic rollback protection window.',
     'Learning 3.0 · Shadow-Modelle': 'Learning 3.0 · shadow models',
     'Lernanpassung übersprungen, weil die Referenzluft während der Lüftung feuchter wurde.': 'Learning adjustment skipped because the reference air became more humid during ventilation.',
+    'Lernanpassung übersprungen, weil der Entfeuchter während oder kurz vor der Lüftung lief.': 'Learning adjustment skipped because the dehumidifier ran during or shortly before the ventilation.',  # fork
     'Lernanpassung übersprungen, weil während der Lüftung eine interne Feuchtequelle erkannt wurde.': 'Learning adjustment skipped because an internal moisture source was detected during ventilation.',
     'Lernlüftungen': 'Learning ventilations',
     'Lernmessung übersprungen: Nach dem Schließen war innerhalb der Abschlusswartezeit kein verwendbarer Temperatur-/Feuchte-Endwert verfügbar.': 'Learning measurement skipped: after closing, no usable final temperature/humidity value was available within the settling time.',
     'Lernmessung übersprungen: Referenzluft wurde während der Lüftung zu feucht': 'Learning measurement skipped: reference air became too humid during ventilation',
     'Lernmessung übersprungen: das Lernwissen wurde während dieser Lüftung zurückgesetzt': 'Learning measurement skipped: the learned data was reset during this airing',
     'Das Lernwissen wurde während dieser Lüftung zurückgesetzt; ihre Startprognose passt Prognose und Lernmodell nicht mehr an.': 'The learned data was reset during this airing; its start forecast no longer adjusts the forecast or the learning model.',
+    'Lernmessung übersprungen: Entfeuchter lief während oder kurz vor der Lüftung': 'Learning measurement skipped: the dehumidifier ran during or shortly before the ventilation',  # fork
     'Lernmessung übersprungen: aktive interne Feuchtequelle während der Lüftung erkannt': 'Learning measurement skipped: active internal moisture source detected during ventilation',
     'Lernmodell besser belegt': 'Learning model better supported',
     'Lernmodell schlechter belegt': 'Learning model less well supported',

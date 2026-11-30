@@ -50,6 +50,7 @@ from .const import (
 from .automation_events import action_code
 from .climate_sources import aggregate_states
 from .contact_sides import inside_contacts
+from . import dehumidifier_guard  # fork: dehumidifier learning guard
 from .coordinator_contacts import _contact_ids, _contact_specific_reference, _cover_openings, _unit_checked_reference
 from .coordinator_sources import _aggregate_state_proxy, _float_state, _humidity_value, _temperature_state
 from .goals import normalise_disabled_goals
@@ -172,6 +173,7 @@ class RoomEvaluationMixin:
         )
         # 0.26.5.4 (review A04): the wall (mould) model keeps the default reference, whatever air is drawn in
         self.__dict__.setdefault("_wall_reference_t", {})[str(cfg.get("key") or "")] = default_ref_t
+        changed |= self._track_dehumidifier(cfg, mem, now)  # fork: before the session end and routine learning read it
 
         (changed, measurements_valid, ventilation_group) = await self._async_room_session_lifecycle(
             active_passage_contacts=active_passage_contacts, cfg=cfg, changed=changed,
@@ -343,6 +345,15 @@ class RoomEvaluationMixin:
         )
         return changed, ventilation_group
 
+    def _track_dehumidifier(self, cfg: Any, mem: Any, now: Any) -> bool:
+        """Fork: remember whether the room's dehumidifier runs (see dehumidifier_guard)."""
+        entity = cfg.get(CONF_ROOM_DEHUMIDIFIER)
+        state = self.hass.states.get(str(entity)) if entity else None
+        running = dehumidifier_guard.dehumidifier_running(
+            state.state if state is not None else None, state.attributes if state is not None else None
+        )
+        return dehumidifier_guard.track(mem, running, now)
+
     def _room_result_overlays(
         self,
         *,
@@ -394,6 +405,7 @@ class RoomEvaluationMixin:
             "humidifier": cfg.get(CONF_ROOM_HUMIDIFIER),
             "air_purifier": cfg.get(CONF_ROOM_AIR_PURIFIER),
         }
+        results[key].update(dehumidifier_guard.room_payload(mem, now))  # fork: dehumidifier learning guard
         results[key]["reference_path"] = self.__dict__.get("_reference_paths", {}).get(str(key), "default")
         results[key]["air_exchange"] = self.__dict__.get("_air_exchange", {}).get(key)  # 0.26.5.4: display only
         if results[key]["reference_path"] == "neighbour_room" and isinstance(results[key].get("recommendation_reasons"), list):

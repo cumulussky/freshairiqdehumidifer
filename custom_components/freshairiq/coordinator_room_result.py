@@ -39,6 +39,7 @@ from .const import (
 from .contact_sides import inside_contacts
 from .coordinator_contacts import _contact_ids, _opening_assessments
 from . import iq2
+from .dehumidifier_guard import learning_paused as dehumidifier_learning_paused  # fork
 from .goals import evaluate_goals, room_comfort_target
 from .humidity_plateau import equilibrium_rh
 from .measurement_frame import room_session_measurement_quality
@@ -134,7 +135,7 @@ class RoomResultMixin:
             include and result.data_quality == "ok" and not is_open and not mem.get("session_active")
             and not moisture_source.get("active") and not moisture_source.get("recovery")
             and not stabilizing and mem.get("forecast_source_ml_min") is not None
-            and bool(options.get("learning_enabled", True))  # F16: no new routine/season samples while learning is off
+            and bool(options.get("learning_enabled", True)) and not dehumidifier_learning_paused(mem, now)  # F16: no new routine/season samples while learning is off; fork: nor while a dehumidifier dries the room
         ):
             source_value = float(mem.get("forecast_source_ml_min") or 0.0)
             if learn_source_pattern(mem, now, source_value):

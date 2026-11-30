@@ -7,6 +7,7 @@ from typing import Any
 from homeassistant.core import HomeAssistant
 
 from .const import CONF_ROOM_VOLUME, PROFILE_SUMMER_COOLING
+from . import dehumidifier_guard  # fork: dehumidifier learning guard
 from .energy import exchanged_air_fraction, ventilation_cost
 from .forecast_validation import START_FORECAST_CONTEXT_VERSION, evaluate_start_forecast_at_duration, prediction_duration_comparable
 from .intelligence import learn_completed_session, learn_outcome_feedback
@@ -181,6 +182,8 @@ class SessionValidationMixin:
         if learning_contaminated:
             feedback_action = "skipped"
             feedback_reason = ("Lernanpassung übersprungen, weil die Referenzluft während der Lüftung feuchter wurde." if reference_moisture_reversal else "Lernanpassung übersprungen, weil während der Lüftung eine interne Feuchtequelle erkannt wurde.")
+            if dehumidifier_guard.session_reason(mem, bool(reference_moisture_reversal)):  # fork
+                feedback_reason = dehumidifier_guard.FEEDBACK_REASON
             feedback_accuracy = None
         elif feedback_processed:
             feedback_action = mem.get("last_outcome_feedback_action")

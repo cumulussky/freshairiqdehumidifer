@@ -22,6 +22,7 @@ from .const import (
     CONF_ROOM_VOLUME,
 )
 from . import cover_guard, cross_pairs
+from . import dehumidifier_guard  # fork: dehumidifier learning guard
 from .climate_sources import aggregate_states, climate_report_snapshot, participating_climate_entities
 from .coordinator_contacts import _contact_ids, _room_ventilation_state
 from .intelligence import clear_session_behaviour, learn_completed_session
@@ -426,6 +427,7 @@ class SessionFinishMixin:
         cover_learning_blocked = bool(cover_session["blocked"])
         mem["session_cover_learning_blocked"] = cover_learning_blocked
         learning_contaminated = source_contaminated or reference_moisture_reversal
+        learning_contaminated = dehumidifier_guard.session_contaminated(mem) or learning_contaminated  # fork
         frame_learning_eligible = session_activity_eligible
         return (cover_learning_blocked, cover_session, elapsed, end_ah, frame_learning_eligible, learning_contaminated, learning_start_ah, measurement_elapsed, measurement_frame, measurement_started, now, reference_moisture_reversal, rh, session_activity_eligible, session_quality, session_removed, source_ah, source_contaminated, started, t, validation_end_ah, validation_end_max_age_s, validation_end_quality, validation_end_skew_s, validation_end_temp)
 
@@ -463,6 +465,7 @@ class SessionFinishMixin:
             diagnosis = (
                 "Lernmessung übersprungen: Referenzluft wurde während der Lüftung zu feucht"
                 if reference_moisture_reversal
+                else dehumidifier_guard.SESSION_DIAGNOSIS if dehumidifier_guard.session_reason(mem, False)  # fork
                 else "Lernmessung übersprungen: aktive interne Feuchtequelle während der Lüftung erkannt"
             )
             valid = False
