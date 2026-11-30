@@ -14,6 +14,7 @@ import math
 from typing import Any
 
 from .close_wording import fan_only
+from .dehumidifier_guard import push_hint as dehumidifier_hint  # fork: dehumidifier prompts
 from .fan_automation import auto_start, fan_automation, handled_label
 from .language_confidence import room_notification_message
 
@@ -148,7 +149,7 @@ def room_messages(events: dict[str, list[dict[str, Any]]], store: Any, options: 
             event, title, message = action_message(action, room, data)
             add(event, title, message, room, wanted[_EVENT_OF_ACTION[action]], action=action)
     for room in events["mould"]:
-        add("mould", f"FreshAirIQ · {room['name']}", f"Schimmelrisiko {room['mould_level'].lower()} · geschätzte Oberflächenfeuchte {round(room['surface_rh'])} %.{fan_hint(room)}", room, "notify_mould")
+        add("mould", f"FreshAirIQ · {room['name']}", f"Schimmelrisiko {room['mould_level'].lower()} · geschätzte Oberflächenfeuchte {round(room['surface_rh'])} %.{fan_hint(room)}{dehumidifier_hint(room)}", room, "notify_mould")  # fork: + dehumidifier
     for event, group in _reminder_groups(events["reminder"], store):
         room = group[0]
         if len(group) == 1:

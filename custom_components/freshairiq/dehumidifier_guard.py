@@ -6,8 +6,10 @@ and the air exchange of window airings. A running dehumidifier removes water tha
 none of these models knows about, so its drying would be learned as the room's own
 behaviour (negative generation, a window that seems to dry faster than it does).
 
-This module only decides *when* learning must not take a sample. It never changes
-forecasts, recommendations or values that were already learned. While the room's
+This module decides *when* learning must not take a sample; it never changes forecasts,
+recommendations or values that were already learned. It also decides when the
+dehumidifier is offered for a high mould risk and what the mould warning says about it
+(see "prompts" below). While the room's
 configured dehumidifier runs – and for a settle time afterwards, until the room has
 recovered and the closed-room estimate has forgotten the drying – no closed-room or
 night samples are taken, and a window airing that overlaps it counts as contaminated
@@ -126,6 +128,52 @@ def room_payload(mem: Mapping[str, Any], now: datetime) -> dict[str, Any]:
     last = _dt(mem.get(LAST_ACTIVE_KEY))
     settle_until = None if running or last is None else (last + timedelta(minutes=SETTLE_MIN)).isoformat()
     return {RUNNING_KEY: running, SETTLE_UNTIL_KEY: settle_until, PAUSED_KEY: learning_paused(mem, now)}
+
+
+# --------------------------------------------------------------------------- prompts
+# Upstream offers the dehumidifier only from the airing start humidity (``start_rh``, 62 %) and never names it in
+# the mould warning. A high mould risk occurs well below that at cold walls, and when airing cannot lower the
+# moisture right now the dehumidifier is the measure that is left.
+
+AIRING_BLOCKED_ACTIONS = frozenset({"Do not ventilate", "Wait"})
+MOULD_LEVELS_HIGH = frozenset({"High", "Very high"})
+MOULD_REASON = "Hohes Schimmelrisiko und Lüften senkt die Feuchte derzeit nicht; technische Entfeuchtung ist verfügbar."
+PUSH_BLOCKED = " Lüften hilft gerade nicht – Entfeuchter einschalten."
+PUSH_ALTERNATIVE = " Alternativ den Entfeuchter einschalten."
+
+
+def airing_blocked(room: Mapping[str, Any]) -> bool:
+    """The room decision does not air now (outdoor air adds moisture, threshold not reached, pollen/fine dust veto)."""
+    return (
+        str(room.get("action") or "") in AIRING_BLOCKED_ACTIONS
+        or bool(room.get("pollen_blocked") or room.get("outdoor_pm25_blocked"))
+    )
+
+
+def mould_high(room: Mapping[str, Any], options: Mapping[str, Any]) -> bool:
+    """Estimated surface humidity at or above the mould warning limit (default 80 %)."""
+    try:
+        surface = float(room.get("surface_rh"))
+    except (TypeError, ValueError):
+        return str(room.get("mould_level") or "") in MOULD_LEVELS_HIGH
+    try:
+        warn = float(options.get("mould_warn_surface_rh", 80.0))
+    except (TypeError, ValueError):
+        warn = 80.0
+    return surface == surface and surface >= warn
+
+
+def mould_needs_dehumidifier(room: Mapping[str, Any], options: Mapping[str, Any]) -> bool:
+    """High mould risk that airing cannot lower right now – offered even below ``start_rh``."""
+    return mould_high(room, options) and airing_blocked(room)
+
+
+def push_hint(room: Mapping[str, Any]) -> str:
+    """Sentence for the mould warning while FreshAirIQ offers the (switched-off) dehumidifier, else ''."""
+    offered = any(isinstance(item, Mapping) and item.get("key") == "dehumidify" for item in room.get("interventions") or [])
+    if not offered:
+        return ""
+    return PUSH_BLOCKED if airing_blocked(room) else PUSH_ALTERNATIVE
 
 
 def night_sample_blocked(rooms: Iterable[Any], since: datetime) -> bool:

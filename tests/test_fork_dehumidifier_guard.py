@@ -135,9 +135,68 @@ def test_hooks_are_wired():
         "coordinator_session_validation.py": ("dehumidifier_guard.FEEDBACK_REASON",),
         "coordinator_session_events.py": ("source_contaminated or mem.get(\"session_dehumidifier_contaminated\")",),
         "coordinator_night.py": ("not night_sample_blocked(valid, last_dt)",),
-        "intervention.py": ("not is_active([dehumidifier])",),
+        "intervention.py": ("not is_active([dehumidifier])", "dehumidifier_guard.mould_needs_dehumidifier(room, options)"),
+        "notification_text.py": ("{fan_hint(room)}{dehumidifier_hint(room)}",),
+        "notification_policy.py": ('not room.get("dehumidifier_running")',),
     }
     for name, needles in hooks.items():
         source = (PKG / name).read_text(encoding="utf-8")
         for needle in needles:
             assert needle in source, f"{name}: {needle}"
+
+
+# --------------------------------------------------------------------------- prompts
+
+def _dehumidify(room: dict, state: str = "off", options: dict | None = None) -> dict | None:
+    items = build_interventions(
+        room={"temperature": 20.0, **room},
+        config={"dehumidifier": "humidifier.bedroom"},
+        options={"start_rh": 62.0, "mould_warn_surface_rh": 80.0, **(options or {})},
+        entity_state=lambda entity_id: state,
+    )
+    return next((item for item in items if item["key"] == "dehumidify"), None)
+
+
+def test_high_mould_risk_that_airing_cannot_lower_offers_the_dehumidifier_below_start_rh():
+    item = _dehumidify({"humidity": 59.0, "surface_rh": 81.0, "action": "Do not ventilate"})
+    assert item is not None
+    assert item["priority"] == 94 and item["reason"] == guard.MOULD_REASON
+    assert item["service"] == "humidifier.turn_on"
+    assert _dehumidify({"humidity": 59.0, "surface_rh": 81.0, "action": "Wait"}) is not None
+    assert _dehumidify({"humidity": 59.0, "surface_rh": 81.0, "action": "Ventilate", "pollen_blocked": True}) is not None
+
+
+def test_no_mould_prompt_when_airing_helps_the_risk_is_lower_or_the_device_is_on():
+    assert _dehumidify({"humidity": 59.0, "surface_rh": 81.0, "action": "Ventilate"}) is None
+    assert _dehumidify({"humidity": 59.0, "surface_rh": 75.0, "action": "Do not ventilate"}) is None
+    assert _dehumidify({"humidity": 59.0, "surface_rh": 81.0, "action": "Do not ventilate"}, state="on") is None
+    assert _dehumidify({"humidity": 59.0, "surface_rh": 76.0, "action": "Do not ventilate"}, options={"mould_warn_surface_rh": 75.0}) is not None
+
+
+def test_start_rh_hint_keeps_its_upstream_reason():
+    item = _dehumidify({"humidity": 66.0, "surface_rh": 70.0, "action": "Ventilate"})
+    assert item is not None and item["priority"] == 78
+    assert item["reason"] == "Die Raumfeuchte ist erhöht; technische Entfeuchtung ist verfügbar."
+
+
+def test_mould_high_reads_surface_humidity_or_falls_back_to_the_level():
+    assert guard.mould_high({"surface_rh": 80.0}, {})
+    assert not guard.mould_high({"surface_rh": 79.9}, {})
+    assert not guard.mould_high({"surface_rh": float("nan")}, {})
+    assert guard.mould_high({"mould_level": "Very high"}, {})
+    assert not guard.mould_high({"mould_level": "Elevated"}, {})
+
+
+def test_mould_push_names_the_dehumidifier_only_while_it_is_offered():
+    offered = [{"key": "dehumidify"}]
+    assert guard.push_hint({"interventions": [], "action": "Do not ventilate"}) == ""
+    assert guard.push_hint({"interventions": offered, "action": "Do not ventilate"}) == guard.PUSH_BLOCKED
+    assert guard.push_hint({"interventions": offered, "action": "Ventilate"}) == guard.PUSH_ALTERNATIVE
+    assert guard.push_hint({"interventions": offered, "action": "Ventilate", "outdoor_pm25_blocked": True}) == guard.PUSH_BLOCKED
+
+
+def test_new_texts_have_english_translations():
+    from custom_components.freshairiq.text_en import EXACT
+    for text in (guard.SESSION_DIAGNOSIS, guard.FEEDBACK_REASON, guard.MOULD_REASON,
+                 guard.PUSH_BLOCKED, guard.PUSH_BLOCKED.strip(), guard.PUSH_ALTERNATIVE, guard.PUSH_ALTERNATIVE.strip()):
+        assert text in EXACT, text

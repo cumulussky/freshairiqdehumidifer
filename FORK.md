@@ -14,7 +14,8 @@ not know when it runs, so its drying is learned as the room's own behaviour. The
 | Closed-room moisture per hour bucket and season | no sample while running and for 60 min after it stops |
 | Household night rate | the night interval is skipped (like with learning switched off) |
 | Window airing (exchange rate, IQ2, shadow forecast, outcome feedback) | the airing counts as contaminated if the dehumidifier ran during it or stopped less than 30 min before it opened |
-| "Use the dehumidifier" hint | not offered while the device is already on |
+| "Use the dehumidifier" hint | not offered while the device is already on; also offered **below** `start_rh` when the mould risk is high (surface humidity ≥ mould warning limit) and airing cannot help right now (*Do not ventilate*, *Wait*, pollen/fine-dust veto) |
+| Mould warning push | names the dehumidifier while it is offered: "Lüften hilft gerade nicht – Entfeuchter einschalten." when airing cannot help, otherwise "Alternativ den Entfeuchter einschalten."; no mould warning while it is drying |
 
 "Running" means state `on`; a `humidifier` entity that reports `action` runs only while `drying`
 (`idle` = target reached). Forecasts, recommendations and already learned values are not touched.
@@ -23,6 +24,9 @@ Once a room's dehumidifier has run, its room payload carries `dehumidifier_runni
 `dehumidifier_settle_until` and `dehumidifier_learning_paused`; a skipped airing says
 "Learning measurement skipped: the dehumidifier ran during or shortly before the ventilation".
 Rooms without a dehumidifier behave byte-identically to upstream (coordinator golden master unchanged).
+
+Room pushes – the mould warning included – only go out with *Notifications → scope* set to **room** or
+**both**; with the default **house** scope they are published as events but not pushed.
 
 ## Installing with HACS
 

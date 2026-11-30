@@ -8,6 +8,7 @@ ranked list of possible actions.
 from __future__ import annotations
 
 from .climate_sources import entity_ids
+from . import dehumidifier_guard  # fork: dehumidifier prompts
 from dataclasses import asdict, dataclass
 from typing import Any, Callable
 
@@ -254,13 +255,15 @@ def _air_and_moisture_interventions(
     # A dehumidifier is especially valuable when opening windows is currently
     # unfavourable (pollen veto / no drying gradient).
     dehumidifier = str(config.get("dehumidifier") or "") or None
-    # fork: not offered again while it is already on (like the exhaust fan)
-    if dehumidifier and humidity >= _f(options.get("start_rh"), 62.0) and not is_active([dehumidifier]):
+    # fork: not offered again while it is already on (like the exhaust fan); also offered below start_rh
+    # for a high mould risk that airing cannot lower right now
+    mould_case = bool(dehumidifier) and dehumidifier_guard.mould_needs_dehumidifier(room, options)
+    if dehumidifier and (humidity >= _f(options.get("start_rh"), 62.0) or mould_case) and not is_active([dehumidifier]):
         priority = 94 if pollen_blocked or action in {"Do not ventilate", "Wait"} else 78
         add(
             "dehumidify",
             "Entfeuchter nutzen",
-            "Die Raumfeuchte ist erhöht; technische Entfeuchtung ist verfügbar.",
+            dehumidifier_guard.MOULD_REASON if mould_case else "Die Raumfeuchte ist erhöht; technische Entfeuchtung ist verfügbar.",
             priority,
             dehumidifier,
             service=_service_for_turn_on(dehumidifier),

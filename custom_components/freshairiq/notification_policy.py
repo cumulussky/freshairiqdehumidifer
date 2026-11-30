@@ -151,7 +151,7 @@ def room_notification_events(
             events["sensor"].append(room)
         # 0.26.4.6 (user feedback): no mould alarm while something already works
         # against the humidity (shower with running fan, open window, recovery).
-        if room.get("mould_level") in {"High", "Very high"} and not ventilation_measures_active(room):
+        if room.get("mould_level") in {"High", "Very high"} and not ventilation_measures_active(room) and not room.get("dehumidifier_running"):  # fork: nor while it dries
             events["mould"].append(room)
     return events, changed
 

@@ -441,6 +441,11 @@ EXACT: dict[str, str] = {
     'Lüftung läuft': 'Ventilation running',
     ' Alternativ den Lüfter einschalten.': ' Alternatively switch on the fan.',
     'Alternativ den Lüfter einschalten.': 'Alternatively switch on the fan.',
+    ' Alternativ den Entfeuchter einschalten.': ' Alternatively switch on the dehumidifier.',  # fork
+    'Alternativ den Entfeuchter einschalten.': 'Alternatively switch on the dehumidifier.',  # fork
+    ' Lüften hilft gerade nicht – Entfeuchter einschalten.': ' Airing does not help right now – switch on the dehumidifier.',  # fork
+    'Lüften hilft gerade nicht – Entfeuchter einschalten.': 'Airing does not help right now – switch on the dehumidifier.',  # fork
+    'Hohes Schimmelrisiko und Lüften senkt die Feuchte derzeit nicht; technische Entfeuchtung ist verfügbar.': 'High mould risk and airing cannot lower the humidity right now; technical dehumidification is available.',  # fork
     'Lüftung läuft – FreshAirIQ optimiert live': 'Ventilation running – FreshAirIQ optimises live',
     'Lüftung weiter beobachten': 'Keep monitoring the ventilation',
     'Lüftung weiterführen': 'Keep ventilating',
